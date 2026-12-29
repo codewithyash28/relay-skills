@@ -201,7 +201,7 @@ function showGroup() {
 function save(remote = false) {
   if (!remote) {
     plans = null;
-    $("syncState").textContent = "Local changes · not synced";
+    $("syncState").textContent = $("syncBtn").hidden ? "Saved on this device" : "Local changes · not synced";
   }
   try {
     localStorage.setItem("relay1", JSON.stringify(state));
@@ -393,4 +393,5 @@ async function transfer(push) {
 }
 $("pushClub").onclick = () => transfer(true);
 $("loadClub").onclick = () => transfer(false);
+
 

@@ -57,6 +57,10 @@ Clear the sample and add these aliases with Tuesday at 6 pm as their only availa
 
 Only one pair can meet. Select **Finish round** after the session. The person who waited now gets the next turn with Sam. Switching modes or reloading never advances a round. The roster stores consecutive missed rounds (capped at 999). Matched students reset to zero when the organizer completes the round.
 
+## [Open the live demo](https://relay-skills.vercel.app/)
+
+Vercel builds the browser version with **node build.cjs** and serves only the four files in **dist**. Matching, round priority, editing and agenda downloads work locally. Each browser keeps its own roster. For shared organizer sync, run the Node service below with a persistent disk.
+
 ## Run the full app
 
 Use Node.js 24. No third-party runtime dependencies or build step.
@@ -98,5 +102,6 @@ Skills ignore case and repeated spaces. A dictionary recognizes JS, TS, Py, Math
 ## Build credits and AI use
 
 Created for the Cosmo Hacks student and community life theme. OpenAI Codex proposed the concept and generated the matching algorithm, interface, original SVG artwork, sample roster, tests and documentation. Codex also ran browser checks using Playwright and Chrome. Codex also implemented the Node API, SQLite storage and sync interface. The server and browser share the same deterministic matching code. No AI service runs during use.
+
 
 
