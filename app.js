@@ -321,23 +321,45 @@ function summary(r) {
       : "No feedback")
   );
 }
+let feedbackPage = 0;
+const circlesPerPage = 4;
+function showFeedbackPage(index) {
+  const groups = result.groups;
+  const start = index * circlesPerPage;
+  const end = Math.min(start + circlesPerPage, groups.length);
+  feedbackPage = index;
+  const rows = [];
+  for (let j = start; j < end; j++) {
+    for (const i of groups[j].ids) {
+      const name = esc(state.pool[i].alias);
+      const buttons = labels
+        .map(
+          (text, n) =>
+            `<button data-id="${i}" data-value="${n}" aria-pressed="${responses.get(i) === n}">${text}</button>`,
+        )
+        .join("");
+      rows.push(
+        `<div class="response" role="group" aria-label="${name}"><b>${name}</b> · Circle ${j + 1}<br>${buttons}</div>`,
+      );
+    }
+  }
+  $("responses").innerHTML = rows.join("");
+  $("responses").scrollTop = 0;
+  $("feedbackNav").hidden = groups.length <= circlesPerPage;
+  $("feedbackPrev").disabled = index === 0;
+  $("feedbackNext").disabled = end === groups.length;
+  $("feedbackRange").textContent =
+    `Circles ${start + 1}–${end} of ${groups.length}`;
+}
+$("feedbackPrev").onclick = () => showFeedbackPage(feedbackPage - 1);
+$("feedbackNext").onclick = () => showFeedbackPage(feedbackPage + 1);
 $("round").onclick = () => {
   responses = new Map();
   $("roundLabel").textContent =
     (state.demo ? "Sample" : "Club") + " · " + result.count + " matched";
-  $("responses").innerHTML = result.groups
-    .map((g, j) =>
-      g.ids
-        .map(
-          (i) =>
-            `<div class="response" role="group" aria-label="${esc(state.pool[i].alias)}"><b>${esc(state.pool[i].alias)}</b> · Circle ${j + 1}<br>${labels.map((text, n) => `<button data-id="${i}" data-value="${n}" aria-pressed="false">${text}</button>`).join("")}</div>`,
-        )
-        .join(""),
-    )
-    .join("");
+  showFeedbackPage(0);
   $("totals").textContent = summary(counts());
   $("feedback").showModal();
-  $("responses").scrollTop = 0;
 };
 $("responses").onclick = (e) => {
   const b = e.target.closest("button");
