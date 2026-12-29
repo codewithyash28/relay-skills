@@ -119,7 +119,7 @@ function render() {
   $("list").innerHTML = pool
     .map(
       (s, i) =>
-        `<button class="row" data-id="${i}"><span class="person">${face(i)}<span>${esc(s.alias)}<em>${s.days.map((d) => weekdays[d]).join(" · ")}</em>${s.wait ? '<em class="priority">Waited ' + Number(s.wait) + (s.wait===1?" round":" rounds")+"</em>" : ""}</span></span><span>${esc(s.teach)}</span><span>${esc(s.learn)}</span>›</button>`,
+        `<button class="row" data-id="${i}"><span class="person">${face(i)}<span>${esc(s.alias)}<em>${s.days.map((d) => weekdays[d]).join(" · ")}</em>${s.wait ? '<em class="priority">Waited ' + Number(s.wait) + (s.wait === 1 ? " round" : " rounds") + "</em>" : ""}</span></span><span>${esc(s.teach)}</span><span>${esc(s.learn)}</span>›</button>`,
     )
     .join("");
   $("add").disabled = pool.length >= 100;
@@ -135,7 +135,7 @@ function render() {
     result.count * 10 +
     " teaching minutes · " +
     (result.exact ? "Exact match search" : "Fast search (approx.)");
-  $("round").disabled = !result.count;
+  $("invite").disabled = $("round").disabled = !result.count;
   const waiting = pool.filter(
     (_, i) => !result.groups.some((g) => g.ids.includes(i)),
   );
@@ -185,6 +185,7 @@ function render() {
   showGroup();
 }
 function showGroup() {
+  $("invite").textContent = "Copy invite";
   const groups = result.groups,
     g = groups[page];
   $("board").innerHTML = g
@@ -201,7 +202,9 @@ function showGroup() {
 function save(remote = false) {
   if (!remote) {
     plans = null;
-    $("syncState").textContent = $("syncBtn").hidden ? "Saved on this device" : "Local changes · not synced";
+    $("syncState").textContent = $("syncBtn").hidden
+      ? "Saved on this device"
+      : "Local changes · not synced";
   }
   try {
     localStorage.setItem("relay1", JSON.stringify(state));
@@ -289,15 +292,152 @@ $("reset").onclick = () => {
     : { pool: samples(), demo: true };
   save();
 };
+let reports = [];
+try {
+  reports = JSON.parse(localStorage.getItem("relayReports1")) || [];
+} catch {}
+let responses;
+const labels = ["Absent", "Attended", "Helpful", "Not helpful"];
+function counts() {
+  const values = [...responses.values()];
+  return {
+    attended: values.filter((n) => n > 0).length,
+    absent: values.filter((n) => n === 0).length,
+    helpful: values.filter((n) => n === 2).length,
+    answered: values.filter((n) => n >= 2).length,
+    unknown: result.count - values.length,
+  };
+}
+function summary(r) {
+  return (
+    r.attended +
+    " attended · " +
+    r.absent +
+    " absent · " +
+    r.unknown +
+    " unknown · " +
+    (r.answered
+      ? r.helpful + "/" + r.answered + " found it helpful"
+      : "No feedback")
+  );
+}
 $("round").onclick = () => {
-  if (
-    !confirm(
-      "Mark this plan as completed? Students outside the current circles gain waiting priority. Save the agenda first if you need it.",
+  responses = new Map();
+  $("roundLabel").textContent =
+    (state.demo ? "Sample" : "Club") + " · " + result.count + " matched";
+  $("responses").innerHTML = result.groups
+    .map((g, j) =>
+      g.ids
+        .map(
+          (i) =>
+            `<div class="response" role="group" aria-label="${esc(state.pool[i].alias)}"><b>${esc(state.pool[i].alias)}</b> · Circle ${j + 1}<br>${labels.map((text, n) => `<button data-id="${i}" data-value="${n}" aria-pressed="false">${text}</button>`).join("")}</div>`,
+        )
+        .join(""),
     )
-  )
-    return;
+    .join("");
+  $("totals").textContent = summary(counts());
+  $("feedback").showModal();
+  $("responses").scrollTop = 0;
+};
+$("responses").onclick = (e) => {
+  const b = e.target.closest("button");
+  if (!b) return;
+  const i = +b.dataset.id,
+    n = +b.dataset.value;
+  if (responses.get(i) === n) responses.delete(i);
+  else responses.set(i, n);
+  for (const btn of b.parentElement.querySelectorAll("button"))
+    btn.setAttribute("aria-pressed", responses.get(i) === +btn.dataset.value);
+  $("totals").textContent = summary(counts());
+};
+$("back").onclick = () => $("feedback").close();
+function persistReports() {
+  try {
+    localStorage.setItem("relayReports1", JSON.stringify(reports));
+  } catch {
+    alert("Report storage unavailable. Download your CSV before leaving.");
+  }
+}
+$("complete").onclick = () => {
+  reports.unshift({
+    recordedUTC: new Date().toISOString(),
+    source: state.demo ? "Sample" : "Club",
+    mode: limit === 2 ? "Pairs" : "Trios allowed",
+    students: state.pool.length,
+    pairsOnly: match(state.pool, 2).count,
+    matched: result.count,
+    ...counts(),
+  });
+  reports = reports.slice(0, 50);
+  persistReports();
+  $("feedback").close();
   state.pool = match.nextRound(state.pool, result);
   save();
+  $("reportBtn").textContent = "Round reports (" + reports.length + ")";
+};
+$("reportBtn").onclick = () => {
+  $("reports").replaceChildren();
+  for (const r of reports) {
+    const row = document.createElement("div");
+    row.className = "response";
+    row.textContent = [
+      r.source + " · " + new Date(r.recordedUTC).toLocaleString(),
+      r.mode +
+        " · " +
+        r.matched +
+        "/" +
+        r.students +
+        " matched · " +
+        r.pairsOnly +
+        " with pairs only",
+      summary(r),
+    ].join("\n");
+    row.style.whiteSpace = "pre-line";
+    $("reports").append(row);
+  }
+  if (!reports.length)
+    $("reports").textContent = "Finish a round to see its report here.";
+  $("clearReports").disabled = $("csv").disabled = !reports.length;
+  $("history").showModal();
+};
+$("closeReports").onclick = () => $("history").close();
+$("clearReports").onclick = () => {
+  if (!confirm("Delete all round reports on this device?")) return;
+  reports = [];
+  persistReports();
+  $("reportBtn").textContent = "Round reports";
+  $("history").close();
+};
+$("csv").onclick = () => {
+  const fields = Object.keys(reports[0]);
+  const data = [
+    fields.join(","),
+    ...reports.map((r) => fields.map((f) => r[f]).join(",")),
+  ].join("\r\n");
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(
+    new Blob([data], { type: "text/csv;charset=utf-8" }),
+  );
+  a.download = "relay-rounds.csv";
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+};
+$("invite").onclick = async () => {
+  const message =
+    "Relay · Circle " +
+    (page + 1) +
+    " · School local time\n" +
+    agenda(result.groups[page]) +
+    "\nPlease confirm if you can join. Bring one example to teach!";
+  try {
+    await navigator.clipboard.writeText(message);
+    $("invite").textContent = "Invite copied ✓";
+    setTimeout(() => ($("invite").textContent = "Copy invite"), 2000);
+  } catch {
+    $("message").value = message;
+    $("manual").showModal();
+    $("message").select();
+  }
 };
 $("pairs").onclick = () => {
   limit = 2;
@@ -393,5 +533,3 @@ async function transfer(push) {
 }
 $("pushClub").onclick = () => transfer(true);
 $("loadClub").onclick = () => transfer(false);
-
-

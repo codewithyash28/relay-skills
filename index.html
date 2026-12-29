@@ -50,6 +50,10 @@
         </div>
         <div class="summary" aria-live="polite" id="summary"></div>
         <div id="board"></div>
+        <div class="actions">
+          <button id="invite">Copy invite</button
+          ><button id="reportBtn">Round reports</button>
+        </div>
         <div id="metrics"></div>
         <div id="waiting"></div>
         <div class="round">
@@ -64,6 +68,39 @@
       Use aliases only. Changes stay local until you save to the club server.
     </footer>
   </main>
+  <dialog id="manual">
+    <h2>Copy this invite</h2>
+    <p>Clipboard access is off. Select and copy the text below.</p>
+    <textarea readonly id="message" aria-label="Circle invite"></textarea>
+    <form method="dialog"><button>Close</button></form>
+  </dialog>
+  <dialog id="feedback">
+    <small id="roundLabel"></small>
+    <h2>How did it go?</h2>
+    <p>
+      Mark attendance and optional feedback. Leave unknowns blank. Only totals
+      stay on this device.
+    </p>
+    <div id="responses"></div>
+    <p id="totals" role="status"></p>
+    <p>
+      Finishing gives waiting priority to unmatched students. Save the plan
+      first if you need it.
+    </p>
+    <div class="bar">
+      <button id="back">Cancel</button
+      ><button class="primary" id="complete">Finish &amp; record</button>
+    </div>
+  </dialog>
+  <dialog id="history">
+    <h2>Round reports</h2>
+    <p>Last 50 rounds on this device. Sample rounds are labeled separately.</p>
+    <div id="reports"></div>
+    <div class="bar">
+      <button id="clearReports">Clear</button><button id="csv">Save CSV</button
+      ><button id="closeReports" class="primary">Done</button>
+    </div>
+  </dialog>
   <dialog id="sync">
     <h2>Club sync</h2>
     <p>
@@ -130,8 +167,9 @@
       Groups run in parallel.
     </p>
     <p>
-      Save plan downloads a text agenda with aliases. Share it only with your
-      group.
+      Copy invite copies just the current circle for WhatsApp or Discord. Save
+      plan downloads all circles. Finish round records optional feedback and
+      rotates waiting priority. Share it only with your group.
     </p>
     <form method="dialog"><button class="primary">Got it</button></form>
   </dialog>

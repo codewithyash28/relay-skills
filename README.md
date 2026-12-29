@@ -55,11 +55,30 @@ Clear the sample and add these aliases with Tuesday at 6 pm as their only availa
 | A | Math | JavaScript |
 | B | Mathematics | JS |
 
-Only one pair can meet. Select **Finish round** after the session. The person who waited now gets the next turn with Sam. Switching modes or reloading never advances a round. The roster stores consecutive missed rounds (capped at 999). Matched students reset to zero when the organizer completes the round.
+Only one pair can meet. Select **Finish round** and then **Finish & record** after the session. The person who waited now gets the next turn with Sam. Switching modes or reloading never advances a round. The roster stores consecutive missed rounds (capped at 999). Matched students reset to zero when the organizer completes the round.
 
 ## [Open the live demo](https://relay-skills.vercel.app/)
 
 Vercel builds the browser version with **node build.cjs** and serves only the four files in **dist**. Matching, round priority, editing and agenda downloads work locally. Each browser keeps its own roster. For shared organizer sync, run the Node service below with a persistent disk.
+
+## Run a club pilot
+
+1. **Clear pool** to leave sample mode. Ask 5–10 volunteers for aliases, one offer, one request and times they can attend. Use school local time.
+2. Compare **Pairs only** and **Allow trios** with the same roster. Keep the chosen roster and mode unchanged through the session.
+3. **Copy invite** copies only the displayed circle. Paste it into a private group chat after confirming the meeting place. Relay sends no messages. **Save plan** downloads the complete agenda.
+4. After the session, choose **Finish round**. Ask each attendee “Was this session helpful?” Select **Helpful** or **Not helpful** to record both attendance and their answer. Use **Attended** for someone who came but did not respond. **Absent** means a confirmed absence. Leave unverified attendance blank. Tap an option again to undo.
+5. Choose **Finish & record** once. **Round reports → Save CSV** exports aggregate counts without aliases. Filter for Club rows before reporting results. The optional feedback rate is helpful answers divided by all answers, excluding nonresponses. A round records self-reported usefulness, not a test of learning.
+
+Reports remain on this device even after clearing the roster. Use **Round reports → Clear** to remove them. Only the last 50 rounds are kept. Sample runs and automated tests are not real-world pilot evidence.
+
+## Three questions behind the demo
+
+**How does the bit mask work?** Each bit represents an available student. With three students, 111 means all are available. Assigning the first two (011) leaves 100. Several search paths can reach the same remaining roster, so Relay caches its best plan once.
+
+**Why allow trios?** Each person only needs to teach the next person. The final person teaches the first, closing a cycle even when no two can swap directly. A third student adds ten minutes to the session.
+
+**Why reject a stale write?** Two organizers load revision 5. The first save moves the server to revision 6. A second save based on 5 gets HTTP 409 so it cannot silently erase the first edit. This applies to the Node club server. The public demo stores changes locally.
+
 
 ## Run the full app
 
@@ -102,6 +121,7 @@ Skills ignore case and repeated spaces. A dictionary recognizes JS, TS, Py, Math
 ## Build credits and AI use
 
 Created for the Cosmo Hacks student and community life theme. OpenAI Codex proposed the concept and generated the matching algorithm, interface, original SVG artwork, sample roster, tests and documentation. Codex also ran browser checks using Playwright and Chrome. Codex also implemented the Node API, SQLite storage and sync interface. The server and browser share the same deterministic matching code. No AI service runs during use.
+
 
 
 
