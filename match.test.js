@@ -23,5 +23,29 @@ test("prefer flexible pair", () =>
 test("capacity and no duplicate assignments", () => {
   const r = match(Array.from({ length: 15 }, (_, i) => trio[i % 3]));
   assert.equal(new Set(r.groups.flatMap((g) => g.ids)).size, 15);
-  assert.throws(() => match(Array(16)));
+  assert.throws(() => match(Array(101)));
+});
+
+test("aliases match only at shared hours", () => {
+  const pool = [
+    { ...p("JS", "Maths"), hours: [14, 18] },
+    { ...p("Mathematics", "JavaScript"), hours: [18] },
+  ];
+  assert.deepEqual(match(pool).groups[0].hours, [18]);
+  pool[1].hours = [16];
+  assert.equal(match(pool).count, 0);
+});
+test("waiting student gets next equal opportunity", () => {
+  const pool = [p("a", "b"), p("b", "a"), p("b", "a")];
+  const next = match.nextRound(pool, match(pool));
+  assert.ok(match(next).groups[0].ids.includes(next.findIndex((s) => s.wait)));
+});
+test("100 students stay disjoint, trios preserve baseline", () => {
+  const pool = Array.from({ length: 100 }, (_, i) => trio[i % 3]);
+  const r = match(pool);
+  assert.equal(r.exact, false);
+  assert.equal(r.count, 99);
+  assert.equal(new Set(r.groups.flatMap((g) => g.ids)).size, r.count);
+  const mixed = pool.map((s, i) => (i % 5 ? s : p("c", "a")));
+  assert.ok(match(mixed).count >= match(mixed, 2).count);
 });

@@ -29,19 +29,33 @@ Suppose Ana and Bo can swap directly. Ana can also join a trio with Cy and Dev. 
 flowchart LR
   A[Local roster] --> B[Teacher to learner edges]
   B --> C[Pairs and trios]
-  C --> D[Intersect weekdays]
+  C --> D[Intersect days and hours]
   D --> E[Optimize disjoint groups]
   E --> F[Circle diagrams]
   E --> G[Text agenda]
 ~~~
 
-[match.js](match.js) represents each remaining roster as a bit mask. Pick the lowest remaining student. Every valid plan either skips that student or uses exactly one compatible circle containing them. Recursively score each choice and cache the best result for that mask.
+For up to 15 students, [match.js](match.js) represents each remaining roster as a bit mask. Pick the lowest remaining student. Every valid plan either skips that student or uses exactly one compatible circle containing them. Recursively score each choice and cache the best result for that mask.
 
 1. Maximize students included. Nobody appears twice.
-2. Break ties by maximizing the sum of common weekday counts across matched students, giving more people backup days.
-3. Keep the first equal result in traversal order. The same roster order gives reproducible results.
+2. For equal coverage, favor higher total consecutive missed rounds among included students.
+3. Then favor more shared day and hour combinations per participant. Preserve traversal order on a complete tie.
 
-There are at most 32,768 roster masks at the 15-student cap. Candidate generation takes cubic time. The search has an exponential worst case. The cap keeps this a small-club tool. Equal scores can leave the same person waiting repeatedly. A future version could prioritize students who missed the last session.
+**Exact search** uses up to 32,768 masks for 15 students. **Fast search** handles 16–100 students. It compares several greedy plans, including one that prioritizes students with fewer alternatives. It also considers the pairs-only plan so enabling trios cannot lower coverage. Generating candidates takes cubic time. Fast search can miss the optimum. Neither mode guarantees everyone a place.
+
+The synthetic 100-person test repeats a three-skill cycle. It checks that 99 participants join disjoint circles. Actual coverage depends on the roster.
+
+## Watch the waiting list rotate
+
+Clear the sample and add these aliases with Tuesday at 6 pm as their only availability.
+
+| Alias | Offers | Requests |
+| --- | --- | --- |
+| Sam | JS | Maths |
+| A | Math | JavaScript |
+| B | Mathematics | JS |
+
+Only one pair can meet. Select **Finish round** after the session. The person who waited now gets the next turn with Sam. Switching modes or reloading never advances a round. The roster stores consecutive missed rounds (capped at 999). Matched students reset to zero when the organizer completes the round.
 
 ## Run the full app
 
@@ -53,7 +67,7 @@ npm start
 
 Open http://127.0.0.1:3000. The local server prints a temporary organizer key in your terminal. Keep it private. Choose **Club sync → Save to club** to initialize the shared roster. On another browser or after a reload, choose **Load** before editing. The key clears when the dialog closes.
 
-Run **npm test** for five optimizer tests and three API tests covering access control, validation, payload size and concurrent writes.
+Run **npm test** for eight optimizer tests and three API tests covering access control, validation, payload size and concurrent writes.
 
 ### One server, one club
 
@@ -79,9 +93,10 @@ For a browser-only demo, open index.html or publish just index.html, style.css, 
 ## Scope and privacy
 
 Use aliases. Roster edits stay in local storage until an organizer uploads them. People with access to the browser profile can read local data. Clearing a local roster leaves the server copy in place until you save the empty roster. Downloaded agendas are separate files.
-Skills use case-insensitive exact spelling. All groups start at 4 pm school time on their first common weekday. The planner assumes everyone is free for up to 30 minutes. It does not book rooms or send invitations. The sample demonstrates coverage, not measured learning outcomes. A useful pilot would compare attendance and completed teaching turns with pair-only sessions.
+Skills ignore case and repeated spaces. A dictionary recognizes JS, TS, Py, Maths, Mathematics, Bio and Chem. Other skills need matching spellings. Select hourly starts from 8 am through 7 pm in school time. Selected hours apply to every selected weekday. Each circle uses its first shared weekday and earliest shared hour. Older rosters default to 4 pm. The planner assumes everyone is free for up to 30 minutes. It does not book rooms or send invitations. The sample demonstrates coverage, not measured learning outcomes. A useful pilot would compare attendance and completed teaching turns with pair-only sessions.
 
 ## Build credits and AI use
 
 Created for the Cosmo Hacks student and community life theme. OpenAI Codex proposed the concept and generated the matching algorithm, interface, original SVG artwork, sample roster, tests and documentation. Codex also ran browser checks using Playwright and Chrome. Codex also implemented the Node API, SQLite storage and sync interface. The server and browser share the same deterministic matching code. No AI service runs during use.
+
 

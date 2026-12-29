@@ -78,10 +78,13 @@ function diagram(ids) {
    })
    .join("")}</svg>`;
 }
-function agenda({ ids, days }) {
+const hourLabel = (h) => (h % 12 || 12) + (h < 12 ? " am" : " pm");
+function agenda({ ids, days, hours }) {
   return (
     weekdays[days[0]] +
-    " · 4:00 pm · " +
+    " · " +
+    hourLabel(hours[0]) +
+    " · " +
     ids.length * 10 +
     " min\n" +
     ids
@@ -89,9 +92,10 @@ function agenda({ ids, days }) {
         const next = state.pool[ids[(j + 1) % ids.length]],
           s = state.pool[id];
         return (
-          "4:" +
+          (hours[0] % 12 || 12) +
+          ":" +
           String(j * 10).padStart(2, "0") +
-          " pm   " +
+          (hours[0] < 12 ? " am   " : " pm   ") +
           s.alias +
           " teaches " +
           s.teach +
@@ -110,21 +114,28 @@ function render() {
   const pairs = plans?.[0] ?? match(pool, 2);
   result = limit === 2 ? pairs : (plans?.[1] ?? match(pool));
   $("status").textContent = demo ? "●  Sample club" : "●  My club";
-  $("size").textContent = pool.length + "/15";
+  $("size").textContent = pool.length + "/100";
   $("reset").textContent = pool.length ? "Clear pool" : "Load sample";
   $("list").innerHTML = pool
     .map(
       (s, i) =>
-        `<button class="row" data-id="${i}"><span class="person">${face(i)}<span>${esc(s.alias)}<em>${s.days.map((d) => weekdays[d]).join(" · ")}</em></span></span><span>${esc(s.teach)}</span><span>${esc(s.learn)}</span>›</button>`,
+        `<button class="row" data-id="${i}"><span class="person">${face(i)}<span>${esc(s.alias)}<em>${s.days.map((d) => weekdays[d]).join(" · ")}</em>${s.wait ? '<em class="priority">Waited ' + Number(s.wait) + (s.wait===1?" round":" rounds")+"</em>" : ""}</span></span><span>${esc(s.teach)}</span><span>${esc(s.learn)}</span>›</button>`,
     )
     .join("");
-  $("add").disabled = pool.length >= 15;
+  $("add").disabled = pool.length >= 100;
   $("pairs").setAttribute("aria-pressed", limit === 2);
   $("all").setAttribute("aria-pressed", limit === 3);
   $("export").disabled = !result.count;
   const extra = result.count - pairs.count;
   $("summary").innerHTML =
     `<div><b>${result.count} / ${pool.length}</b> matched</div>${extra ? "<span>+" + extra + " vs pairs only</span>" : ""}`;
+  $("metrics").textContent =
+    result.groups.length +
+    " circles · " +
+    result.count * 10 +
+    " teaching minutes · " +
+    (result.exact ? "Exact match search" : "Fast search (approx.)");
+  $("round").disabled = !result.count;
   const waiting = pool.filter(
     (_, i) => !result.groups.some((g) => g.ids.includes(i)),
   );
@@ -136,12 +147,19 @@ function render() {
         .map((s) => {
           const partner = pool.find(
             (t) =>
-              t.teach.toLowerCase() === s.learn.toLowerCase() &&
-              t.learn.toLowerCase() === s.teach.toLowerCase(),
+              skill(t.teach) === skill(s.learn) &&
+              skill(t.learn) === skill(s.teach),
           );
-          const days = s.days.map((d) => weekdays[d]).join(" or ");
+          const days =
+            s.days.map((d) => weekdays[d]).join(" or ") +
+            " at " +
+            (s.hours || [16]).map(hourLabel).join(" or ");
           const hint =
-            partner && !partner.days.some((d) => s.days.includes(d))
+            partner &&
+            (!partner.days.some((d) => s.days.includes(d)) ||
+              !(partner.hours || [16]).some((h) =>
+                (s.hours || [16]).includes(h),
+              ))
               ? "Check if " +
                 esc(partner.alias) +
                 " can switch to " +
@@ -170,7 +188,7 @@ function showGroup() {
   const groups = result.groups,
     g = groups[page];
   $("board").innerHTML = g
-    ? `<div class="bar"><b>Circle ${page + 1} of ${groups.length}</b> ${weekdays[g.days[0]]} · 4 pm · ${g.ids.length * 10} min ${groups.length > 1 ? '<div><button aria-label="Previous" id="prev">←</button> <button aria-label="Next" id="next">→</button></div>' : ""}</div>${diagram(g.ids)}<div id="agenda">${esc(agenda(g).split("\n").slice(1).join("\n")).replaceAll("\n", "<br>")}</div>`
+    ? `<div class="bar"><b>Circle ${page + 1} of ${groups.length}</b> ${weekdays[g.days[0]]} · ${hourLabel(g.hours[0])} · ${g.ids.length * 10} min ${groups.length > 1 ? '<div><button aria-label="Previous" id="prev">←</button> <button aria-label="Next" id="next">→</button></div>' : ""}</div>${diagram(g.ids)}<div id="agenda">${esc(agenda(g).split("\n").slice(1).join("\n")).replaceAll("\n", "<br>")}</div>`
     : "<h3>No circles yet</h3>Try two students with opposite skills and a shared day.";
   if (groups.length > 1)
     for (const id of ["next", "prev"])
@@ -202,6 +220,12 @@ function edit(i) {
   $("error").textContent = "";
   for (const k of ["alias", "teach", "learn"])
     form.elements[k].value = student?.[k] || "";
+  $("hours").innerHTML = Array.from({ length: 12 }, (_, j) => j + 8)
+    .map(
+      (h) =>
+        `<label><input type="checkbox" value="${h}" ${(student?.hours || [16]).includes(h) ? "checked" : ""}>${hourLabel(h)}</label>`,
+    )
+    .join("");
   $("days").innerHTML = weekdays
     .map(
       (d, j) =>
@@ -220,10 +244,16 @@ form.onsubmit = (e) => {
   const [alias, teach, learn] = ["alias", "teach", "learn"].map((k) =>
     form.elements[k].value.trim().replace(/\s+/g, " "),
   );
-  const days = [...form.querySelectorAll(":checked")].map((el) => +el.value);
+  const days = [...form.querySelectorAll("#days :checked")].map(
+    (el) => +el.value,
+  );
+  const hours = [...form.querySelectorAll("#hours :checked")].map(
+    (el) => +el.value,
+  );
+  if (!hours.length) return ($("error").textContent = "Choose a start time.");
   if (!alias || !teach || !learn || !days.length)
     return ($("error").textContent = "Fill every field and choose a weekday.");
-  if (teach.toLowerCase() === learn.toLowerCase())
+  if (skill(teach) === skill(learn))
     return ($("error").textContent = "Choose two different skills.");
   if (
     state.pool.some(
@@ -231,7 +261,14 @@ form.onsubmit = (e) => {
     )
   )
     return ($("error").textContent = "Choose a unique alias.");
-  state.pool[editing] = { alias, teach, learn, days };
+  state.pool[editing] = {
+    alias,
+    teach,
+    learn,
+    days,
+    hours,
+    wait: state.pool[editing]?.wait || 0,
+  };
   $("modal").close();
   save();
 };
@@ -250,6 +287,16 @@ $("reset").onclick = () => {
   state = state.pool.length
     ? { pool: [], demo: false }
     : { pool: samples(), demo: true };
+  save();
+};
+$("round").onclick = () => {
+  if (
+    !confirm(
+      "Mark this plan as completed? Students outside the current circles gain waiting priority. Save the agenda first if you need it.",
+    )
+  )
+    return;
+  state.pool = match.nextRound(state.pool, result);
   save();
 };
 $("pairs").onclick = () => {
@@ -346,3 +393,4 @@ async function transfer(push) {
 }
 $("pushClub").onclick = () => transfer(true);
 $("loadClub").onclick = () => transfer(false);
+

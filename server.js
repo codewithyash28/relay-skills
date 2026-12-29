@@ -16,7 +16,7 @@ function validate(data) {
     !data ||
     typeof data.demo !== "boolean" ||
     !Array.isArray(data.pool) ||
-    data.pool.length > 15
+    data.pool.length > 100
   )
     return false;
   const names = new Set();
@@ -32,7 +32,14 @@ function validate(data) {
       !valid(s.alias, 14) ||
       !valid(s.teach, 18) ||
       !valid(s.learn, 18) ||
-      s.teach.toLowerCase() === s.learn.toLowerCase()
+      match.skill(s.teach) === match.skill(s.learn) ||
+      (s.wait !== undefined &&
+        (!Number.isInteger(s.wait) || s.wait < 0 || s.wait > 999)) ||
+      (s.hours !== undefined &&
+        (!Array.isArray(s.hours) ||
+          !s.hours.length ||
+          new Set(s.hours).size !== s.hours.length ||
+          !s.hours.every((h) => Number.isInteger(h) && h >= 8 && h <= 19)))
     )
       return false;
     const name = s.alias.toLowerCase();
@@ -91,7 +98,7 @@ function createServer(file, key) {
           parts = [];
         for await (const chunk of req) {
           bytes += chunk.length;
-          if (bytes > 16384) return send(413, {});
+          if (bytes > 65536) return send(413, {});
           parts.push(chunk);
         }
         let input;
@@ -103,12 +110,16 @@ function createServer(file, key) {
         if (!Number.isSafeInteger(input?.revision) || !validate(input?.state))
           return send(422, {});
         const { pool, demo } = input.state;
-        const clean = pool.map(({ alias, teach, learn, days }) => ({
-          alias,
-          teach,
-          learn,
-          days: [...days].sort(),
-        }));
+        const clean = pool.map(
+          ({ alias, teach, learn, days, hours, wait }) => ({
+            alias,
+            teach,
+            learn,
+            days: [...days].sort(),
+            hours,
+            wait,
+          }),
+        );
         if (
           !update.run(JSON.stringify({ pool: clean, demo }), input.revision)
             .changes

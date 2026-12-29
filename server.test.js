@@ -32,7 +32,9 @@ test("reject invalid or oversized rosters", async (t) => {
   const call = await setup(t);
   for (const pool of [
     [null],
-    Array(16).fill(state.pool[0]),
+    [{ ...state.pool[0], hours: [25] }],
+    [{ ...state.pool[0], wait: -1 }],
+    Array(101).fill(state.pool[0]),
     [state.pool[0], state.pool[0]],
     [{ ...state.pool[0], days: [8] }],
   ])
@@ -40,7 +42,7 @@ test("reject invalid or oversized rosters", async (t) => {
       (await call({ revision: 0, state: { ...state, pool } })).status,
       422,
     );
-  assert.equal((await call({ x: "a".repeat(17000) })).status, 413);
+  assert.equal((await call({ x: "a".repeat(66000) })).status, 413);
 });
 test("concurrent writes preserve one revision and return both plans", async (t) => {
   const call = await setup(t);

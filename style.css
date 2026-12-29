@@ -378,3 +378,62 @@ button:disabled {
     font-size: 10px;
   }
 }
+#metrics,
+.round {
+  padding: 14px 22px;
+  font-size: 13px;
+  color: #615a78;
+}
+#metrics {
+  background: #f7f6fb;
+  margin: 14px 16px 0;
+  border-radius: 10px;
+  text-align: center;
+}
+.round {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  border-top: 1px solid #eee;
+}
+.round button {
+  flex: none;
+  color: #5635ca;
+}
+#hours {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+}
+#hours label {
+  cursor: pointer;
+  background: #f4f2fb;
+  padding: 7px 1px;
+  border-radius: 7px;
+  text-align: center;
+  font-size: 13px;
+}
+#hours label:has(:checked) {
+  background: #e2dbff;
+  color: #362185;
+}
+#hours input {
+  accent-color: #6141df;
+  vertical-align: middle;
+}
+.person .priority {
+  color: #5836cb;
+  font-weight: bold;
+}
+#list {
+  max-height: 630px;
+  overflow: auto;
+}
+@media (max-width: 400px) {
+  #hours {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .round {
+    flex-wrap: wrap;
+  }
+}
