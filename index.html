@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Relay · Peer learning planner</title>
+  <link rel="stylesheet" href="style.css" />
+  <header>
+    <nav>
+      <strong
+        ><svg viewBox="0 0 40 40" width="36" aria-hidden="true">
+          <path
+            fill="#6544ed"
+            d="M0 20 14 3h11L11 20l14 17H14zm15 0L29 3h11L26 20l14 17H29z"
+          /></svg
+        >relay</strong
+      ><span>Peer learning planner</span><button id="help">How it works</button
+      ><button id="export">↓ &nbsp; Save plan</button>
+    </nav>
+  </header>
+  <main>
+    <section>
+      <div>
+        <small id="status"></small>
+        <h1>Skill exchange</h1>
+        Build study groups where everyone teaches and learns.
+      </div>
+      <button class="primary" id="add">＋ &nbsp; Add student</button>
+    </section>
+    <div class="tools">
+      <span id="syncState" role="status">Local workspace</span
+      ><button id="syncBtn">Club sync</button>
+    </div>
+    <div class="layout">
+      <article>
+        <div class="bar">
+          <h2>Student pool <sup id="size"></sup></h2>
+          <button id="reset"></button>
+        </div>
+        <div class="row titles"><b>Student</b><b>Teaches</b><b>Wants</b></div>
+        <div id="list"></div>
+        <footer>Click a student to edit skills or availability.</footer>
+      </article>
+      <article>
+        <div class="bar">
+          <h2>Study circles</h2>
+          <div class="switch">
+            <button id="pairs">Pairs only</button
+            ><button id="all">Allow trios</button>
+          </div>
+        </div>
+        <div class="summary" aria-live="polite" id="summary"></div>
+        <div id="board"></div>
+        <div id="waiting"></div>
+      </article>
+    </div>
+    <footer>
+      Use aliases only. Changes stay local until you save to the club server.
+    </footer>
+  </main>
+  <dialog id="sync">
+    <h2>Club sync</h2>
+    <p>
+      One shared roster per server. Save uploads all aliases, skills and
+      weekdays. Load replaces your local roster.
+    </p>
+    <label
+      >Organizer key<input
+        id="key"
+        type="password"
+        autocomplete="off"
+        maxlength="128"
+    /></label>
+    <p id="notice" role="status"></p>
+    <div class="bar">
+      <button id="closeSync">Close</button><button id="loadClub">Load</button
+      ><button class="primary" id="pushClub">Save to club</button>
+    </div>
+  </dialog>
+  <dialog id="modal">
+    <form id="editor">
+      <h2 id="heading"></h2>
+      <p>Use a nickname. Leave out contact details.</p>
+      <label
+        >Alias<input name="alias" required maxlength="14" placeholder="Sam"
+      /></label>
+      <label
+        >Teaches<input name="teach" required maxlength="18" list="skills"
+      /></label>
+      <label
+        >Wants to learn<input
+          name="learn"
+          required
+          maxlength="18"
+          list="skills"
+      /></label>
+      <datalist id="skills"></datalist>
+      <p>Available at 4 pm · school local time</p>
+      <div id="days"></div>
+      <p id="error" role="alert"></p>
+      <div class="bar">
+        <button type="button" id="remove">Remove</button
+        ><button type="button" id="cancel">Cancel</button
+        ><button class="primary">Save student</button>
+      </div>
+    </form>
+  </dialog>
+  <dialog id="guide">
+    <h2>Run a skill exchange</h2>
+    <p>
+      Start with the sample club. Switch to Pairs only to see who needs a third
+      person.
+    </p>
+    <p>
+      Clear the pool to start your own group of up to 15. Enter one offer, one
+      request and available weekdays per student. Use matching spellings.
+    </p>
+    <p>
+      Follow each arrow from teacher to learner. Groups meet at 4 pm on their
+      first shared day. Give each teacher 10 minutes. Groups run in parallel.
+    </p>
+    <p>
+      Save plan downloads a text agenda with aliases. Share it only with your
+      group.
+    </p>
+    <form method="dialog"><button class="primary">Got it</button></form>
+  </dialog>
+  <script src="match.js"></script>
+  <script src="app.js"></script>
+</html>
+
