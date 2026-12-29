@@ -111,8 +111,54 @@ let plans = null,
 function render() {
   const { pool, demo } = state;
   page = 0;
-  const pairs = plans?.[0] ?? match(pool, 2);
-  result = limit === 2 ? pairs : (plans?.[1] ?? match(pool));
+  // Reuse both plans until a roster edit, sync or completed round.
+  plans ??= [match(pool, 2), match(pool)];
+  const [pairs, flexible] = plans;
+  result = limit === 2 ? pairs : flexible;
+  const paired = new Set(pairs.groups.flatMap((g) => g.ids));
+  const newlyMatched = new Map();
+  for (const group of flexible.groups) {
+    for (const id of group.ids) {
+      if (!paired.has(id)) newlyMatched.set(pool[id], group);
+    }
+  }
+  const preview = $("trioPreview");
+  const gain = flexible.count - pairs.count;
+  preview.hidden = limit !== 2 || gain <= 0 || !flexible.groups.some(g => g.ids.length === 3);
+  if (!preview.hidden) {
+    const first =
+      flexible.groups.find(
+        (g) => g.ids.length === 3 && g.ids.some((i) => !paired.has(i)),
+      ) || flexible.groups.find((g) => g.ids.length === 3);
+    const names = first.ids.map((i) => pool[i].alias);
+    $("previewTitle").textContent =
+      "Allow trios to match " +
+      flexible.count +
+      "/" +
+      pool.length +
+      " (+" +
+      gain +
+      ")";
+    $("previewDetail").textContent =
+      names.join(" → ") +
+      " → " +
+      names[0] +
+      " · " +
+      weekdays[first.days[0]] +
+      " at " +
+      hourLabel(first.hours[0]);
+    const displaced = newlyMatched.size - gain;
+    $("previewNote").textContent = displaced
+      ? displaced + " currently paired would move to waiting."
+      : "Everyone already paired stays matched.";
+    $("tryTrios").onclick = () => {
+      limit = 3;
+      render();
+      page = flexible.groups.indexOf(first);
+      showGroup();
+      $("all").focus({ preventScroll: true });
+    };
+  }
   $("status").textContent = demo ? "●  Sample club" : "●  My club";
   $("size").textContent = pool.length + "/100";
   $("reset").textContent = pool.length ? "Clear pool" : "Load sample";
@@ -145,6 +191,14 @@ function render() {
       "</b>" +
       waiting
         .map((s) => {
+          if (!preview.hidden && newlyMatched.has(s)) {
+            const group = newlyMatched.get(s);
+            return `<div class="hint"><b>${esc(s.alias)}</b> · With trios allowed, matches with ${group.ids
+              .map((i) => pool[i])
+              .filter((t) => t !== s)
+              .map((t) => esc(t.alias))
+              .join(" and ")}.</div>`;
+          }
           const partner = pool.find(
             (t) =>
               skill(t.teach) === skill(s.learn) &&
@@ -555,3 +609,4 @@ async function transfer(push) {
 }
 $("pushClub").onclick = () => transfer(true);
 $("loadClub").onclick = () => transfer(false);
+

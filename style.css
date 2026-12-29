@@ -511,3 +511,27 @@ button:disabled {
 #responses {
   overscroll-behavior: contain;
 }
+#trioPreview {
+  margin: 0 16px 15px;
+  background: #eeebff;
+  color: #41317a;
+  border-radius: 14px;
+  padding: 14px 17px;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+#previewTitle {
+  font-size: 16px;
+}
+#previewDetail {
+  margin: 5px 0;
+}
+#previewNote {
+  font-size: 13px;
+}
+#tryTrios {
+  margin-top: 10px;
+  background: #5939ce;
+  color: white;
+  border: 0;
+}

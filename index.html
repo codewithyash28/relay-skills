@@ -49,6 +49,12 @@
           </div>
         </div>
         <div class="summary" aria-live="polite" id="summary"></div>
+        <aside id="trioPreview" hidden>
+          <b id="previewTitle"></b>
+          <div id="previewDetail"></div>
+          <div id="previewNote"></div>
+          <button id="tryTrios">Show this trio →</button>
+        </aside>
         <div id="board"></div>
         <div class="actions">
           <button id="invite">Copy invite</button
@@ -59,7 +65,8 @@
         <div class="round">
           <button id="round">Finish round</button
           ><span
-            >Prioritize students who waited when planning the next round.</span
+            >Waiting gives priority among compatible matches. It cannot create a
+            missing partner.</span
           >
         </div>
       </article>
